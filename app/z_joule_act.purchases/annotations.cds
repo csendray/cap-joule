@@ -1,0 +1,1 @@
+using z_joule_actSrv as service from '../../srv/service';

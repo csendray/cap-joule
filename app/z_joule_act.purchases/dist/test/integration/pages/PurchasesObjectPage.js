@@ -1,0 +1,2 @@
+sap.ui.define(["sap/fe/test/ObjectPage"],function(e){"use strict";var s={actions:{},assertions:{}};return new e({appId:"zjouleact.purchases",componentId:"PurchasesObjectPage",contextPath:"/Products/purchases"},s)});
+//# sourceMappingURL=PurchasesObjectPage.js.map

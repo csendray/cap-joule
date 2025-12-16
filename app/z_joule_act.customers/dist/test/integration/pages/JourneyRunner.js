@@ -1,0 +1,2 @@
+sap.ui.define(["sap/fe/test/JourneyRunner","zjouleact/customers/test/integration/pages/CustomersList","zjouleact/customers/test/integration/pages/CustomersObjectPage"],function(e,t,s){"use strict";var u=new e({launchUrl:sap.ui.require.toUrl("zjouleact/customers")+"/test/flpSandbox.html#zjouleactcustomers-tile",pages:{onTheCustomersList:t,onTheCustomersObjectPage:s},async:true});return u});
+//# sourceMappingURL=JourneyRunner.js.map

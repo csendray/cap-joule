@@ -1,0 +1,2 @@
+sap.ui.define(["sap/fe/test/ListReport"],function(t){"use strict";var e={actions:{},assertions:{}};return new t({appId:"zjouleact.redemptions",componentId:"ProductsList",contextPath:"/Products"},e)});
+//# sourceMappingURL=ProductsList.js.map

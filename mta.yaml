@@ -1,0 +1,263 @@
+_schema-version: '3.1'
+ID: z_joule_act
+version: 1.0.0
+description: A simple CAP project.
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
+  subdomain: 32498711trial
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - rm -rf build/dist
+        - mkdir -p build/dist
+        - rm -rf build/ui-deployer
+        - mkdir -p build/ui-deployer
+    - builder: custom
+      commands:
+        - npm install --production
+        - >-
+          bash -c "cds -v | grep 'cds-dk' || npm i --production --no-save
+          @sap/cds-dk"
+        - bash -c "export PATH=$PATH:$(pwd)/node_modules/.bin"
+        - cds build --production
+  after-all:
+    - builder: custom
+      commands:
+        - npm install
+modules:
+  - name: z_joule_act-zjouleact.customers
+    type: html5
+    path: app/z_joule_act.customers
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf dist-zip dist
+        - npm install
+        - >-
+          npx -p @ui5/cli@^3.0.0 ui5 build --dest dist
+          --include-task=generateCachebusterInfo
+        - mkdir dist-zip
+        - bash -c "cd dist && npx bestzip ../dist-zip/zjouleactcustomers.zip *"
+      _artifactName: zjouleactcustomers.zip
+      supported-platforms: []
+      build-result: dist-zip
+  - name: z_joule_act-zjouleact.purchases
+    type: html5
+    path: app/z_joule_act.purchases
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf dist-zip dist
+        - npm install
+        - >-
+          npx -p @ui5/cli@^3.0.0 ui5 build --dest dist
+          --include-task=generateCachebusterInfo
+        - mkdir dist-zip
+        - bash -c "cd dist && npx bestzip ../dist-zip/zjouleactpurchases.zip *"
+      _artifactName: zjouleactpurchases.zip
+      supported-platforms: []
+      build-result: dist-zip
+  - name: z_joule_act-zjouleact.redemptions
+    type: html5
+    path: app/z_joule_act.redemptions
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf dist-zip dist
+        - npm install
+        - >-
+          npx -p @ui5/cli@^3.0.0 ui5 build --dest dist
+          --include-task=generateCachebusterInfo
+        - mkdir dist-zip
+        - >-
+          bash -c "cd dist && npx bestzip ../dist-zip/zjouleactredemptions.zip
+          *"
+      _artifactName: zjouleactredemptions.zip
+      supported-platforms: []
+      build-result: dist-zip
+  - name: z_joule_act-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+    build-parameters:
+      builder: npm
+      ignore:
+        - node_modules
+        - package-lock.json
+    requires:
+      - name: z_joule_act-service-uaa
+      - name: z_joule_act-service-db
+  - name: z_joule_act-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      memory: 256MB
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    build-parameters:
+      builder: npm
+      ignore:
+        - node_modules
+        - package-lock.json
+    requires:
+      - name: z_joule_act-service-uaa
+      - name: z_joule_act-service-db
+      - name: z_joule_act-service-destination
+      - name: z_joule_act-service-metadata
+      - name: z_joule_act-service-connectivity
+      - name: z_joule_act-service-logs
+  - name: z_joule_act-aux-destinations
+    type: com.sap.application.content
+    parameters:
+      content:
+        subaccount:
+          existing_destinations_policy: update
+          destinations:
+            - Authentication: OAuth2UserTokenExchange
+              Name: z_joule_act-service-uaa
+              ServiceInstanceName: z_joule_act-uaa
+              ServiceKeyName: z_joule_act-uaa-key
+              sap.cloud.service: lcap.z_joule_act
+            - Authentication: OAuth2UserTokenExchange
+              Name: z_joule_act-app-srv
+              TokenServiceInstanceName: z_joule_act-uaa
+              TokenServiceKeyName: z_joule_act-uaa-key
+              URL: ~{srv-api/srv-url}
+              sap.cloud.service: lcap.z_joule_act
+            - Name: z_joule_act-service-html5-apps-repo-host
+              ServiceInstanceName: z_joule_act-html5-apps-repo-host
+              ServiceKeyName: z_joule_act-html5-apps-repo-host-key
+              sap.cloud.service: lcap.z_joule_act
+            - Authentication: OAuth2UserTokenExchange
+              Name: z_joule_act-z_joule_actSrv
+              TokenServiceInstanceName: z_joule_act-uaa
+              TokenServiceKeyName: z_joule_act-uaa-key
+              URL: ~{srv-api/srv-url}/service/z_joule_act
+              sap.cloud.service: lcap.z_joule_act
+              sap.applicationdevelopment.actions.enabled: true
+              sap.build.usage: CAP
+              sap.processautomation.enabled: true
+              HTML5.DynamicDestination: true
+              WebIDEEnabled: true
+              MobileEnabled: true
+              AppgyverEnabled: true
+    build-parameters:
+      no-source: true
+    requires:
+      - name: z_joule_act-service-uaa
+        parameters:
+          service-key:
+            name: z_joule_act-uaa-key
+      - name: srv-api
+      - name: z_joule_act-service-html5-apps-repo-host
+        parameters:
+          service-key:
+            name: z_joule_act-html5-apps-repo-host-key
+      - name: z_joule_act-service-destination
+        parameters:
+          content-target: true
+  - name: z_joule_act-launchpad
+    type: html5
+    path: build/launchpad
+    build-parameters:
+      builder: custom
+      commands:
+        - npm install
+        - >-
+          npx -p @ui5/cli@^3.0.0 ui5 build --dest dist
+          --include-task=generateCachebusterInfo
+        - bash -c "cd dist && npx bestzip ../../../build/dist/launchpad.zip *"
+        - rm -rf dist
+      _artifactName: launchpad.zip
+      supported-platforms: []
+      build-result: ../../build/dist
+  - name: z_joule_act-aux-ui-deployer
+    type: com.sap.application.content
+    path: build/ui-deployer
+    build-parameters:
+      build-result: resources
+      requires:
+        - name: z_joule_act-zjouleact.customers
+          artifacts:
+            - zjouleactcustomers.zip
+          target-path: resources
+        - name: z_joule_act-zjouleact.purchases
+          artifacts:
+            - zjouleactpurchases.zip
+          target-path: resources
+        - name: z_joule_act-zjouleact.redemptions
+          artifacts:
+            - zjouleactredemptions.zip
+          target-path: resources
+        - name: z_joule_act-launchpad
+          artifacts:
+            - launchpad.zip
+          target-path: resources
+    requires:
+      - name: z_joule_act-service-html5-apps-repo-host
+        parameters:
+          content-target: true
+resources:
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-uaa
+    parameters:
+      service: xsuaa
+      service-plan: application
+      service-name: z_joule_act-uaa
+      path: xs-security.json
+      config:
+        oauth2-configuration:
+          redirect-uris:
+            - https://${subdomain}.launchpad.${default-domain}/login/*
+            - https://${subdomain}.${default-domain}/login/*
+          credential-types:
+            - binding-secret
+            - x509
+        xsappname: z_joule_act-${space}
+        role-collections: []
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-db
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+      service-name: z_joule_act-db
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-destination
+    parameters:
+      service: destination
+      service-plan: lite
+      service-name: z_joule_act-destination
+      config:
+        HTML5Runtime_enabled: true
+        version: 1.0.0
+  - type: org.cloudfoundry.user-provided-service
+    name: z_joule_act-service-metadata
+    parameters:
+      service: metadata
+      service-plan: standard
+      service-name: z_joule_act-metadata
+      config:
+        default-domain: ${default-domain}
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-connectivity
+    parameters:
+      service: connectivity
+      service-plan: lite
+      service-name: z_joule_act-connectivity
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-logs
+    parameters:
+      service: application-logs
+      service-plan: lite
+      service-name: z_joule_act-logs
+  - type: org.cloudfoundry.managed-service
+    name: z_joule_act-service-html5-apps-repo-host
+    parameters:
+      service: html5-apps-repo
+      service-plan: app-host
+      service-name: z_joule_act-html5-apps-repo-host
